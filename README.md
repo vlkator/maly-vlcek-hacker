@@ -1,6 +1,8 @@
 # Malý Vlček hacker – test domácí sítě
 
-*Little Vlček Hacker: a home network test you play.*
+*Little Vlček Hacker: a home network test you play.* · **[Česky](#česky)**
+
+Version 0.4, by [Vlček](https://github.com/vlkator) and Claude.
 
 **Every click fires a real command into your home network. How many get through?**
 
@@ -41,13 +43,15 @@ It is a plain skill: one folder, nothing else to set up. The easiest way is to t
 
 > Install the skill from https://github.com/vlkator/maly-vlcek-hacker: copy its folder skills/maly-vlcek-hacker to ~/.claude/skills/maly-vlcek-hacker. Then show me the welcome from its SKILL.md.
 
-Or paste this into a terminal on a Mac or Linux:
+Or paste this into a terminal on a Mac:
 
 ```
-mkdir -p ~/.claude/skills && curl -L https://github.com/vlkator/maly-vlcek-hacker/archive/refs/heads/main.tar.gz | tar -xz -C ~/.claude/skills --strip-components=2 maly-vlcek-hacker-main/skills/maly-vlcek-hacker
+mkdir -p ~/.claude/skills && curl -fL https://github.com/vlkator/maly-vlcek-hacker/releases/latest/download/maly-vlcek-hacker.zip -o /tmp/maly-vlcek-hacker.zip && unzip -o /tmp/maly-vlcek-hacker.zip -d ~/.claude/skills
 ```
 
-On Windows without Claude's help: download the ZIP and copy the folder `skills\maly-vlcek-hacker` to `%USERPROFILE%\.claude\skills\`.
+Or by hand: download [maly-vlcek-hacker.zip](https://github.com/vlkator/maly-vlcek-hacker/releases/latest/download/maly-vlcek-hacker.zip) and unpack the folder `maly-vlcek-hacker` into `~/.claude/skills/` (on Windows `%USERPROFILE%\.claude\skills\`).
+
+It does not work in the Claude chat on the web or phone: that runs elsewhere and cannot see your network.
 
 Then just tell Claude:
 
@@ -88,6 +92,8 @@ The first time, macOS or Windows may warn about a downloaded file from an unknow
 
 ## Limits
 
+The full game has been played on macOS. On Windows only the automated tests have run so far; [tell us](https://github.com/vlkator/maly-vlcek-hacker/issues) how it goes, but do not post your report or addresses.
+
 An open port is a door worth checking, not proof of a vulnerability. The test runs from inside your network on selected ports, so a good score does not guarantee safety. Sleeping devices can be missed.
 
 **Only test networks you own or have permission to test.** Scanning other people's networks may be illegal.
@@ -97,6 +103,10 @@ An open port is a door worth checking, not proof of a vulnerability. The test ru
 Hra každým klikem vystřelí reálný příkaz do tvé sítě. Kolik jich projde? Odražená střela znamená zavřený vstup. Prolétlá střela znamená, že je něco otevřené, a router vystřelí okno s vysvětlením a radou. Čtyři levely jsou skutečné testy, pátý je simulovaný boss. Na začátku si vybereš 3 až 15 výstřelů na level: víc výstřelů znamená víc skutečných testů.
 
 **Instalace:** napiš Claude Code: „Nainstaluj skill z https://github.com/vlkator/maly-vlcek-hacker: zkopíruj složku skills/maly-vlcek-hacker do ~/.claude/skills/maly-vlcek-hacker. Pak mi ukaž uvítání z jeho SKILL.md.“ Potřebuješ počítač v domácí síti a Python 3.8 nebo novější.
+
+**Ručně:** stáhni [maly-vlcek-hacker.zip](https://github.com/vlkator/maly-vlcek-hacker/releases/latest/download/maly-vlcek-hacker.zip) a složku `maly-vlcek-hacker` z něj rozbal do `~/.claude/skills/` (na Windows `%USERPROFILE%\.claude\skills\`).
+
+V chatu Claude na webu nebo v mobilu hra nefunguje, protože odtud na tvoji síť nevidí.
 
 **Ovládání:** stačí Claude napsat:
 
@@ -119,6 +129,7 @@ Nápad a návrh: Vlček · Programování: Claude. Koukni i na další projekty,
 ```
 python3 -m unittest discover tests
 python3 tools/build_demo.py    # rebuilds docs/demo.html, a demo that needs no server
+python3 tools/build_zip.py     # builds dist/maly-vlcek-hacker.zip for a release
 ```
 
 An unofficial community project, not affiliated with Anthropic. MIT license.

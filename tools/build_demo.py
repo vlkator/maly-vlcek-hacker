@@ -11,7 +11,7 @@ import vlcek_hacker as wb  # noqa: E402
 
 scan = sc.DemoScanner()
 scan.choose_shots(sc.MAX_SHOTS)
-info, plan = scan.info(), list(scan.plan.values())
+info, plan = dict(scan.info(), version=wb.VERSION), list(scan.plan.values())
 shots = {}
 for c in plan:
     res, wire = scan.recorded(scan.shoot, c["id"])

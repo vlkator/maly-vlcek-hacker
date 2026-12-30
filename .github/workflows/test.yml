@@ -1,0 +1,27 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-22.04, python: "3.8"}
+          - {os: macos-latest, python: "3.13"}
+          - {os: windows-latest, python: "3.13"}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover tests
+      # the made-up network: nothing is scanned on the runner
+      - run: python skills/maly-vlcek-hacker/scripts/vlcek_hacker.py --demo --no-game --lang cs
+      - run: python tools/build_zip.py
+      - name: Double-click launcher on Windows
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: call Start-Windows.bat --demo --no-game --lang cs < nul

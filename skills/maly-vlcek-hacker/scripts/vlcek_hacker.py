@@ -22,6 +22,7 @@ from pathlib import Path
 
 import scanner as sc
 
+VERSION = "0.4"
 PAGE = Path(__file__).resolve().parent.parent / "assets" / "game.html"
 OUT = Path.home() / ".maly-vlcek-hacker"
 IDLE_LIMIT = 1800  # seconds without a sign of life from the page
@@ -34,7 +35,7 @@ def grade(score):
 def build_report(scan):
     results = sorted(scan.results.values(), key=lambda r: -sc.RANK[r["severity"]])
     network = hashlib.sha256(scan.gateway_mac.encode()).hexdigest()[:12] if scan.gateway_mac else None
-    return {"tool": "maly-vlcek-hacker", "demo": scan.demo, "time": time.strftime("%Y-%m-%d %H:%M"),
+    return {"tool": "maly-vlcek-hacker", "version": VERSION, "demo": scan.demo, "time": time.strftime("%Y-%m-%d %H:%M"),
             "network": network, "score": scan.score(), "grade": grade(scan.score()),
             "complete": scan.discovered and len(scan.results) == len(scan.plan),
             "tested": len(scan.results), "planned": len(scan.plan),
@@ -110,7 +111,7 @@ class Game:
         if action == "hello":  # reads local settings only, sends no scan traffic
             self.consent = False
             self.scan = self.make()
-            return dict(self.scan.info(), command=start_command("cs" if data.get("lang") == "cs" else "en") + (" --demo" if self.scan.demo else ""))
+            return dict(self.scan.info(), version=VERSION, command=start_command("cs" if data.get("lang") == "cs" else "en") + (" --demo" if self.scan.demo else ""))
         if action == "start":
             if data.get("own") is not True or not self.scan:
                 raise NoConsent
@@ -229,6 +230,7 @@ def plain(args):
 
 def main():
     p = argparse.ArgumentParser(description="Malý Vlček hacker: a home-network check-up you play.")
+    p.add_argument("--version", action="version", version="maly-vlcek-hacker " + VERSION)
     p.add_argument("--demo", action="store_true", help="made-up network, sends nothing")
     p.add_argument("--no-game", action="store_true", help="plain scan printed as text")
     p.add_argument("--i-own-this-network", action="store_true", help="confirm permission (needed with --no-game)")

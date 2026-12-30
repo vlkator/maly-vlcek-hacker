@@ -546,7 +546,7 @@ function drawReport(){
     a.onclick=()=>{api("quit").catch(()=>{});document.querySelectorAll("#report .row").forEach(x=>x.replaceChildren(el("b","blocked",t.bye),...(info.command?howto():[])));clearInterval(beat)};d.append(b,c,a);return d};
   top.after(row());box.append(row());
   const story=el("section","card story"),more=el("p","",t.more),a=el("a","","www.planpreziti.cz");a.href="https://www.planpreziti.cz";a.target="_blank";a.rel="noopener noreferrer";more.append(a);
-  story.append(el("h3","",t.storyh),el("p","",t.story),el("p","credits",t.credits),more);box.append(story);
+  story.append(el("h3","",t.storyh),el("p","",t.story),el("p","credits",t.credits+(info&&info.version?" · v"+info.version:"")),more);box.append(story);
 }
 
 async function hello(){show("loading");scrollTo(0,0);report=null;try{info=await api("hello",{lang});try{if(info.command)localStorage.setItem("maly-vlcek-hacker-command",info.command)}catch(e){}$("own").checked=false;$("start").disabled=true;texts();show("consent");scrollTo(0,0)}catch(e){fail(e)}}
