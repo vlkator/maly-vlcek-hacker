@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Malý Vlček hacker – test domácí sítě</title>
+<style>
+:root{--bg:#1c1930;--panel:#29243f;--line:#453d66;--text:#f6eee3;--dim:#b8aecb;--shot:#ff8a5c;--ok:#63d6bd;--warn:#ffca5f;--bad:#ff5c7c;
+ --mono:ui-monospace,"Cascadia Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 var(--mono)}
+main{max-width:1080px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:12px}
+h1{font-size:20px;margin:0 auto 0 0}h1 b{color:var(--shot)}h1 small{display:block;color:var(--dim);font-size:14px;font-weight:400}
+h2{font-size:24px;line-height:1.25;margin:0 0 12px;text-wrap:balance}h3{margin:28px 0 8px;font-size:18px}
+.stat{color:var(--dim)}.stat b{color:var(--text);font-variant-numeric:tabular-nums}
+button{font:inherit;color:var(--text);background:var(--panel);border:2px solid var(--line);padding:6px 12px;border-radius:4px;cursor:pointer}
+button:hover{border-color:var(--dim)}button:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+button.go{background:var(--shot);border-color:var(--shot);color:#26152a;font-weight:700;padding:10px 20px}button:disabled{opacity:.45;cursor:default}
+canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:6px;cursor:pointer;touch-action:manipulation;user-select:none}
+#say{min-height:78px;padding:12px 0}#say b{display:block}
+#marks{display:flex;flex-wrap:wrap;gap:4px}#marks i{width:16px;height:16px;border-radius:2px;background:var(--panel)}
+.blocked{color:var(--ok)}.grazed{color:var(--warn)}.pierced{color:var(--bad)}.unknown{color:var(--dim)}
+#marks i.blocked{background:var(--ok)}#marks i.grazed{background:var(--warn)}#marks i.pierced{background:var(--bad)}#marks i.unknown{background:var(--line);border:2px dashed var(--dim)}
+.card{background:var(--panel);border-radius:6px;padding:24px;max-width:720px;margin:24px auto}
+.card label{display:flex;gap:12px;align-items:flex-start;margin:16px 0;cursor:pointer}input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--shot)}
+.card p{margin:0 0 12px}.card h3{margin:20px 0 6px}.card ul{margin:0;padding-left:22px}.card li{margin:4px 0}
+#warn{background:#b3203f;color:#fff;font-weight:700;padding:14px 16px;border-radius:4px;margin:16px 0;overflow-wrap:anywhere}#warn.demo{background:var(--line)}.err{color:var(--bad)}
+#report{max-width:800px;margin:0 auto}.top{display:flex;gap:24px;align-items:center;margin:16px 0}.grade{font-size:96px;line-height:1;font-weight:800}
+.find{border-top:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}.find p{margin:2px 0}.fix::before{content:"→ ";color:var(--ok)}
+.find small{color:var(--dim);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}
+#report label{display:flex;gap:12px;margin:8px 0}
+pre{background:#120f20;padding:12px;border-radius:4px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 16px;user-select:all}.cmdnote{margin-top:16px!important}#report .row>*{flex-basis:auto}
+#wire{background:#0b0914;border-radius:4px;margin-top:8px;padding:8px 12px;font-size:14px;line-height:1.6}#wire div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.6em}#w1{color:var(--shot)}#w2{color:var(--ok)}
+#wire.sim div{color:var(--warn)}#wlog{color:var(--dim);font-size:14px;margin-top:6px}#wlog summary{cursor:pointer}#wall{max-height:220px;overflow:auto;margin-top:6px;user-select:text}
+#matrix{position:fixed;inset:0;width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;z-index:9;cursor:default}
+.card h3 label{display:block;margin:0}.pick{display:flex;gap:16px;align-items:center;margin:4px 0 8px}.pick input{flex:1;width:auto;height:28px;margin:0;cursor:pointer}.pick output{font-size:28px;font-weight:700;color:var(--warn);min-width:2ch;text-align:right}
+.bar{height:12px;background:var(--line);overflow:hidden}.bar i{display:block;width:30%;height:100%;background:var(--shot);animation:slide 1.4s steps(14) infinite}@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(334%)}}
+@media(prefers-reduced-motion:reduce){.bar i{animation:none;width:50%}}
+.story h3{margin-top:0}.story p:last-child{margin:0}.credits{color:var(--warn)}a{color:var(--ok)}a:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <h1><span data-t="n1">Malý</span> <b>Vlček</b> <span data-t="n2">hacker</span> <span id="demo" hidden>DEMO</span><small data-t="tag">test domácí sítě</small></h1>
+ <span class="stat" id="stats" hidden>Level <b id="level">1</b>/5 · <span data-t="score"></span> <b id="score">100</b> · <span data-t="bash"></span> <b id="bash">0</b></span>
+ <button id="mute" aria-pressed="false"></button><button id="lang"></button>
+</header>
+<section id="loading" class="card" role="status">
+ <h2 data-t="loadh">Načítání…</h2><p data-t="loadt">Vlček zapíná počítač a zjišťuje, k jaké síti jsi připojený(á). Trvá to pár vteřin.</p><div class="bar"><i></i></div>
+</section>
+<section id="consent" class="card" hidden>
+ <h2 data-t="title"></h2>
+ <p data-t="what"></p>
+ <p id="warn" role="note"></p>
+ <h3 data-t="howh"></h3>
+ <ul><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li><li data-t="how4"></li></ul>
+ <h3 data-t="safeh"></h3>
+ <p data-t="safe"></p><p id="note" class="grazed"></p>
+ <h3><label for="shots" data-t="shotsh"></label></h3>
+ <div class="pick"><input type="range" id="shots" min="3" max="15" value="7" step="1" aria-describedby="shotsinfo"><output id="shotsn" for="shots">7</output></div>
+ <p id="shotsinfo" aria-live="polite"></p>
+ <label><input type="checkbox" id="own"><span data-t="own"></span></label>
+ <button class="go" id="start" disabled data-t="start"></button>
+</section>
+<section id="access" class="card" hidden>
+ <h2 data-t="acch"></h2><p id="acctext" aria-live="polite"></p>
+ <ul id="accmac"><li data-t="acc1"></li><li data-t="acc2"></li><li data-t="acc3"></li></ul>
+ <div class="row"><button class="go" id="accgo" data-t="accgo" disabled></button><button id="accskip" data-t="accskip"></button></div>
+</section>
+<section id="error" class="card" hidden><p class="err" id="errtext" role="alert"></p><div id="how"></div><button id="retry" data-t="retry"></button></section>
+<section id="game" hidden>
+ <canvas id="c" tabindex="0" role="img"></canvas>
+ <div id="wire"><div id="w1"></div><div id="w2"></div></div>
+ <details id="wlog"><summary data-t="wlog"></summary><pre id="wall"></pre></details>
+ <div id="say" aria-live="polite"></div>
+ <div class="row" id="choice" hidden><button class="go" id="again4" data-t="search"></button><button id="train4" data-t="trainbtn"></button></div>
+ <div id="marks" aria-hidden="true"></div>
+</section>
+<section id="report" hidden></section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), token=location.hash.slice(1);
+const UI={
+cs:{shotsh:"Kolik výstřelů na level?",shotsinfo:n=>(n<7?"Zkrácený test: jen to nejdůležitější.":n===7?"Základní test: vše podstatné.":"Důkladný test: každý výstřel navíc zkusí další vstup, takže může najít víc.")+" Na router půjde "+n*3+" testů. V levelu 4 dostane každé zařízení jeden výstřel, který zkusí "+(n>7?40:20)+" vstupů najednou.",
+scope:(r)=>"Rozsah: "+r.shots+" z "+r.max_shots+" výstřelů na level.",short:"Zkrácený test: známka platí jen pro to, co se zkusilo. Pro úplnější test zvol víc výstřelů.",loadh:"Načítání…",loadt:"Vlček zapíná počítač a zjišťuje, k jaké síti jsi připojený(á). Trvá to pár vteřin.",storyh:"Jak hra vznikla",story:"Jednou, když jsem kolem třetí ráno odcházel od kolegy Clauda spát, mě ještě napadlo: dokázal by otestovat mou Wi-Fi jako hru? A tak jsem zase vylezl z postele a do čtyř ráno napsal základ toho, co mě napadlo. Přes den jsem to doladil a spustil. Nápad je můj, ale dílo je hlavně kolegy Clauda.",credits:"Nápad a návrh: Vlček · Programování: Claude",more:"Koukni i na další projekty, třeba ",n1:"Malý",n2:"hacker",tag:"test domácí sítě",score:"Bezpečnost",bash:"Úhozy",title:"Hra každým klikem vystřelí reálný příkaz do tvé sítě. Kolik jich projde?",what:"Malý Vlček hacker je bezpečnostní prohlídka domácí sítě převlečená za hru. Vlček střílí příkazy z okna Claude na tvůj router a na zařízení, která jsou k němu připojená. Na konci uvidíš, co je otevřené a jak to opravit.",
+warn:n=>"POZOR: Tohle není jen animace. Hra opravdu testuje tvoji vnitřní síť. "+n+" Levely 1 až 4 posílají skutečné příkazy na router a všechna nalezená zařízení.",warndemo:"UKÁZKA: Síť je vymyšlená a nikam se nic neposílá. Ostrá verze opravdu testuje vnitřní síť.",
+howh:"Jak se hraje",how1:"Klikej myší nebo buš do Enteru. Každý výstřel je jeden test a další údery ho zrychlí.",how2:"Střela se odrazí od firewallu: vstup je zavřený, obrana drží.",how3:"Střela proletí: něco je otevřené a router vystřelí okno s nálezem.",how4:"Hra má 5 levelů. Poslední boss je jen simulace.",
+safeh:"Co hra nedělá",safe:"Nehádá hesla, nic nenapadá ani nemění a nevychází z tvé místní sítě. Výsledky zůstanou v tomhle počítači.",own:"Tohle je moje síť, nebo mám od majitele svolení ji testovat.",start:"Začít",retry:"Zkusit znovu",
+net:(s,g,n)=>(s?"Síť „"+s+"“, ":"Síť ")+n+", router "+g+".",wsl:"Běžíš ve WSL, které má vlastní virtuální síť. Domácí zařízení odsud asi neuvidíš. Spusť hru přímo ve Windows.",clip:"Síť je větší, otestuje se jen část s 254 adresami.",
+levels:["Rozcvička","Staré dveře","Mozek routeru","Zařízení v síti","Boss"],lsub:["Zastaralé vstupy, které má mít zavřené snad každý router.","Telnet, FTP, SSH, sdílení souborů a vzdálený přístup.","Šifrování Wi-Fi, administrace, UPnP a brány do internetu.","Jeden výstřel za každé připojené zařízení.","Simulovaný útok. Do sítě teď nic neletí."],
+up:n=>"Nic neprošlo. Kalibr střel stoupá na "+n+"!",same:"Něco prošlo. Kalibr zůstává stejný.",energy:"SÍLA",cal:"KALIBR",simul:"SIMULACE: boss je jen ve hře, do sítě se nic neposílá",
+real:"SKUTEČNÉ TESTY",bossname:"LEVEL BOSS",bossin:"Cizí hacker ti útočí na síť a zná její zranitelnosti. BRAŇ SE!",bossgo:"Útočí sám a nečeká. Buš do Enteru!",
+held:"Firewall odrazil útok. Skutečné testy tu nic nenašly.",maybe:"Firewall odrazil útok. Skutečný test tu ale nic nezjistil, ověř to ručně.",broke:s=>"Prorazil! Skutečný test tu našel: "+s+".",down:"Firewall je vybitý a útok prošel. Buš rychleji, ať se dobije!",
+bosslost:"HACKER OVLÁDL SÍŤ",lostsub:"Právě ti hacker kóduje data, hledá ve fotkách v telefonu",lostnote:"a přepíná programy v televizi. O vše brzy přijdeš!",bosslostrep:"Boss (simulace): hacker vyhrál. Byla to jen hra, tvojí síti, datům, telefonu ani televizi se nic nestalo.",bossagain:"Znovu jen bosse",
+acch:"Hra žádá o vstup do tvé sítě",accask:"Zkouším, jestli mě systém pustí k routeru a zařízením…",accwait:"Zatím to nejde: router neodpovídá, nebo systém hru do sítě nepustil. Zkouším to dál.",accok:"Cesta do sítě je volná. Můžeš vstoupit.",accokmac:"Cesta vypadá volná. Pokud na tebe vyskočilo okno systému, nejdřív v něm klikni na Povolit.",accdemo:"UKÁZKA: tady ostrá hra žádá o přístup. Tahle síť je vymyšlená a nic se neposílá.",accgo:"Vstoupit do sítě",acc1:"Pokud vyskočilo okno systému macOS s dotazem na místní síť, klikni na Povolit.",acc2:"Okno už zmizelo? Otevři Nastavení systému → Soukromí a zabezpečení → Místní síť a zapni aplikaci, ze které hru spouštíš (Terminál nebo Claude).",acc3:"Když to nepomůže, tu aplikaci zavři a spusť hru znovu.",accskip:"Pokračovat i tak (výsledky nemusí platit)",
+search:"Hledat znovu",trainbtn:"Trénovat na cvičných cílech",nodev:"V síti se neozvalo žádné další zařízení. Zkus hledání zopakovat, nebo si dej trénink (Enter).",wlog:"Celý záznam: co hra opravdu poslala a co přišlo zpátky",wsim:"SIMULACE: do sítě se teď nic neposílá",wready:"zatím se nic neposlalo",
+train:"TRÉNINK",trainhud:"TRÉNINK: cvičné cíle, do sítě se nic neposílá",trainsub:"Žádné skutečné zařízení se neozvalo. Trénuj na cvičných cílech.",trainnote:"Byl to trénink. Kalibr zůstává stejný.",trainrep:"Level 4, Zařízení v síti: žádné se neozvalo, proběhl jen trénink. Do výsledku se nepočítá.",
+trainwhy:"Máš v síti zapnutá zařízení, a hra je přesto nenašla? Na Macu povol v Nastavení systému → Soukromí a zabezpečení → Místní síť aplikaci, ze které hru spouštíš. Také síť pro hosty a některé routery zařízení navzájem skrývají.",
+targets:[["washer","Pračka","Chytrá pračka patří do sítě pro hosty."],["tv","Televize","Televizi občas aktualizuj a vypni funkce, které nepoužíváš."],["phone","Mobil","Mobil chrání hlavně aktualizace a zámek obrazovky."],["fridge","Lednice","Lednice na internetu potřebuje aktualizace jako počítač."],["vacuum","Robotický vysavač","Účtu od vysavače dej vlastní silné heslo."]],
+bossdead:"BOSS PORAŽEN",bosssub:n=>n===10?"Síť neztratila ani jeden život.":"Zbývající životy sítě: "+n+" z 10. Oprav nálezy a dej si odvetu.",bossrep:n=>"Boss (simulace): ubránil(a) ses, síti zbylo "+n+" z 10 životů.",clean:"nic neprošlo",breach:"něco prošlo",
+atk:[["Botnet","Tisíce napadených krabiček zkouší zapomenuté vstupy do routeru."],["Odposlech","Někdo v autě před domem poslouchá tvoji Wi-Fi."],["Únos zařízení","Boss hledá kameru nebo počítač s otevřenými dveřmi."],["Tunel z internetu","Boss hledá port otevřený do internetu."],["Ransomware","Boss chce zašifrovat sdílené složky."]],
+hint:"Buš do Enteru nebo klikej myší. Další údery střelu zrychlí.",radar:"Hledání zařízení v síti…",radarwait:"Teď chvíli neklikej, Vlček poslouchá, kdo se ozve.",radarlong:"Ještě chvilku…",found:n=>"Nalezená zařízení: "+n+". Pal!",none:"Žádné další zařízení se neozvalo.",
+blocked:"ODRAŽENO",grazed:"OTEVŘENO, BĚŽNÉ",pierced:"PROLETĚLO!",unknown:"NEZJIŠTĚNO",mute:"Vypnout zvuk",unmute:"Zapnout zvuk",
+high:"vysoké riziko",medium:"střední riziko",low:"nízké riziko",win:"Štíty drží. Vlček jde spát.",lose:n=>"Střel, které proletěly: "+n,findings:"Co opravit",other:"Zbytek testů",check:"Zkontroluj ručně",checknote:"Tohle hra bezpečně zjistit neumí.",
+again:"↻ Hrát znovu",quit:"Ukončit a předat Claude",bye:"Hotovo, program hry skončil. Jestli jsi hru spustil(a) z Claude, vrať se do chatu: čeká tam shrnutí a nabídka pomoci. Když si budeš chtít zahrát znovu:",prev:(a,b)=>"Minule "+a+", teď "+b+".",limits:"Hra testuje síť zevnitř a jen vybrané porty. Dobré skóre proto není záruka bezpečnosti a spící zařízení mohla chybět.",
+privmac:"Zařízení skrývá svou pravou adresu MAC, typicky telefon.",gone:"Program hry už neběží. Spusť ho znovu.",goneh:"Stránka zůstala otevřená, ale program, který ji pohání, skončil. Stává se to, když zavřeš okno Terminálu nebo hru ukončíš.",gone1:"Mac: ve složce, kam sis hru rozbalil(a), dvakrát klikni na Start-Mac.command.",gone2:"Windows: ve složce, kam sis hru rozbalil(a), dvakrát klikni na Start-Windows.bat.",gone3:"Claude Code: máš-li hru nainstalovanou jako skill, napiš /maly-vlcek-hacker.",gone4:"Hra se otevře v nové kartě. Tuhle zavři a okno, které se otevřelo se hrou, nech běžet.",orcmd:"Nebo vlož tenhle příkaz do Terminálu (na Windows do PowerShellu) a stiskni Enter:",odd:"Hra poslala nečekanou odpověď. Zkus to znovu, a když to nepomůže, spusť ji znovu:",failed:"Střela selhala, zkus to znovu.",canvas:"Malý Vlček u počítače střílí příkazy na router. Stiskni Enter.",router:"ROUTER"},
+en:{shotsh:"How many shots per level?",shotsinfo:n=>(n<7?"Short test: only the most important checks.":n===7?"Basic test: everything essential.":"Thorough test: every extra shot tries one more way in, so it can find more.")+" The router gets "+n*3+" checks. In level 4 each device gets one shot that tries "+(n>7?40:20)+" ways in at once.",
+scope:(r)=>"Scope: "+r.shots+" of "+r.max_shots+" shots per level.",short:"Short test: the grade covers only what was tried. Pick more shots for a fuller test.",loadh:"Loading…",loadt:"Vlček is starting the computer and checking which network you are on. It takes a few seconds.",storyh:"How this game came to be",story:"One night around three, as I was leaving my colleague Claude to go to sleep, one more thought hit me: could he test my Wi-Fi as a game? So I climbed back out of bed and by four I had written down the basics of the idea. During the day I polished it and launched it. The idea is mine, but the work is mostly my colleague Claude's.",credits:"Idea and design: Vlček · Programming: Claude",more:"Have a look at my other projects too, such as ",n1:"Little",n2:"Hacker",tag:"home network test",score:"Security",bash:"Hits",title:"Every click fires a real command into your network. How many get through?",what:"Little Vlček Hacker is a home-network security check dressed up as a game. Vlček fires commands from a Claude window at your router and the devices connected to it. At the end you see what is open and how to fix it.",
+warn:n=>"WARNING: This is not just an animation. The game really tests your internal network. "+n+" Levels 1 to 4 send real commands to the router and every device found.",warndemo:"DEMO: The network is made up and nothing is sent anywhere. The full version really tests your internal network.",
+howh:"How to play",how1:"Click or bash Enter. Every shot is one test, and extra hits speed it up.",how2:"The shot bounces off the firewall: that way in is closed, the defence holds.",how3:"The shot flies through: something is open, and the router spits out a window with the finding.",how4:"There are 5 levels. The final boss is only a simulation.",
+safeh:"What it does not do",safe:"It guesses no passwords, attacks and changes nothing, and stays inside your local network. The results stay on this computer.",own:"This is my network, or I have the owner's permission to test it.",start:"Start",retry:"Try again",
+net:(s,g,n)=>(s?"Network “"+s+"”, ":"Network ")+n+", router "+g+".",wsl:"You are in WSL, which has its own virtual network. You probably cannot see your home devices from here. Run the game directly in Windows.",clip:"The network is larger; only a part with 254 addresses is tested.",
+levels:["Warm-up","Old doors","The router's brain","Devices","Boss"],lsub:["Outdated ways in that nearly every router keeps closed.","Telnet, FTP, SSH, file sharing and remote access.","Wi-Fi encryption, admin page, UPnP and internet openings.","One shot for each connected device.","A simulated attack. Nothing is sent to your network now."],
+up:n=>"Nothing got through. Calibre rises to "+n+"!",same:"Something got through. The calibre stays the same.",energy:"POWER",cal:"CALIBRE",simul:"SIMULATION: the boss exists only in the game, nothing is sent to your network",
+real:"REAL TESTS",bossname:"LEVEL BOSS",bossin:"A rival hacker is attacking your network and knows its weak spots. DEFEND IT!",bossgo:"They attack on their own and will not wait. Bash Enter!",
+held:"The firewall deflected it. The real tests found nothing here.",maybe:"The firewall deflected it, but the real test was inconclusive here. Check it by hand.",broke:s=>"It broke through! The real test found: "+s+".",down:"The firewall is drained and the attack got in. Bash faster to recharge it!",
+bosslost:"THE HACKER TOOK OVER",lostsub:"The hacker is encrypting your data, digging through your phone's photos",lostnote:"and flipping channels on your TV. Soon you will lose it all!",bosslostrep:"Boss (simulation): the hacker won. It was only a game; nothing happened to your network, data, phone or TV.",bossagain:"Boss fight again",
+acch:"The game asks to enter your network",accask:"Checking whether the system lets me reach the router and devices…",accwait:"Not yet: the router does not answer, or the system did not let the game in. Still trying.",accok:"The way in is clear. You can enter.",accokmac:"The way in looks clear. If a system window popped up, click Allow in it first.",accdemo:"DEMO: this is where the full game asks for access. This network is made up and nothing is sent.",accgo:"Enter the network",acc1:"If macOS showed a window asking about your local network, click Allow.",acc2:"Is the window gone? Open System Settings → Privacy & Security → Local Network and turn on the app you start the game from (Terminal or Claude).",acc3:"If that does not help, close that app and start the game again.",accskip:"Continue anyway (results may be wrong)",
+search:"Search again",trainbtn:"Train on practice targets",nodev:"No other device answered. Search again, or train on practice targets (Enter).",wlog:"Full log: what the game really sent and what came back",wsim:"SIMULATION: nothing is sent to the network now",wready:"nothing sent yet",
+train:"TRAINING",trainhud:"TRAINING: practice targets, nothing is sent to your network",trainsub:"No real device answered. Train on practice targets.",trainnote:"That was training. The calibre stays the same.",trainrep:"Level 4, Devices: none answered, training only. Not counted in the result.",
+trainwhy:"Devices are on but the game did not find them? On a Mac, allow the app you start the game from in System Settings → Privacy & Security → Local Network. Guest networks and some routers also hide devices from each other.",
+targets:[["washer","Washing machine","A smart washing machine belongs on the guest network."],["tv","TV","Update the TV now and then, and turn off features you do not use."],["phone","Phone","Updates and a screen lock protect a phone best."],["fridge","Fridge","A fridge on the internet needs updates like a computer does."],["vacuum","Robot vacuum","Give the vacuum's account its own strong password."]],
+bossdead:"BOSS DEFEATED",bosssub:n=>n===10?"The network lost no lives.":"Network lives left: "+n+" of 10. Fix the findings and try a rematch.",bossrep:n=>"Boss (simulation): you won, the network kept "+n+" of 10 lives.",clean:"nothing got through",breach:"something got through",
+atk:[["Botnet","Thousands of hijacked boxes try forgotten ways into the router."],["Eavesdropping","Someone in a car outside listens to your Wi-Fi."],["Device hijack","The boss looks for a camera or computer with an open door."],["Internet tunnel","The boss looks for a port open to the internet."],["Ransomware","The boss wants to encrypt your shared folders."]],
+hint:"Bash Enter or click. Extra hits speed the shot up.",radar:"Looking for devices on the network…",radarwait:"Hold your clicks, Vlček is listening for answers.",radarlong:"Almost there…",found:n=>"Devices found: "+n+". Fire!",none:"No other device answered.",
+blocked:"BLOCKED",grazed:"OPEN, NORMAL",pierced:"WENT THROUGH!",unknown:"UNCLEAR",mute:"Mute",unmute:"Unmute",
+high:"high risk",medium:"medium risk",low:"low risk",win:"The shields held. Vlček goes to bed.",lose:n=>"Shots that went through: "+n,findings:"What to fix",other:"Other tests",check:"Check by hand",checknote:"The game cannot safely test these.",
+again:"↻ Play again",quit:"Finish and hand over to Claude",bye:"Done, the game program has stopped. If you started the game from Claude, go back to the chat: a summary and an offer of help are waiting there. To play again later:",prev:(a,b)=>"Last time "+a+", now "+b+".",limits:"The game tests from inside the network and only selected ports. A good score is no guarantee of safety, and sleeping devices may be missing.",
+privmac:"This device hides its real MAC address, typically a phone.",gone:"The game program is no longer running. Start it again.",goneh:"The page stayed open, but the program behind it has stopped. That happens when you close the terminal window or finish the game.",gone1:"Mac: double-click Start-Mac.command in the folder where you unpacked the game.",gone2:"Windows: double-click Start-Windows.bat in the folder where you unpacked the game.",gone3:"Claude Code: if you installed the game as a skill, type /maly-vlcek-hacker.",gone4:"The game opens in a new tab. Close this one, and leave the window that opened with the game running.",orcmd:"Or paste this command into Terminal (PowerShell on Windows) and press Enter:",odd:"The game sent an unexpected answer. Try again, and if that does not help, restart it:",failed:"The shot failed, try again.",canvas:"Little Vlček at a computer fires commands at a router. Press Enter.",router:"ROUTER"}};
+let lang=(navigator.language||"").match(/^(cs|sk)/)?"cs":"en", t=UI[lang];
+let info=null,phase="",report=null,last=null,muted=false,error=null;
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+async function api(action,data){
+  let r;
+  try{r=await fetch("/api/"+action,{method:"POST",headers:{"X-Token":token},body:JSON.stringify(data||{})})}
+  catch(e){throw{gone:true}}
+  const j=await r.json(); if(!r.ok)throw j; return j;
+}
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+function show(p){phase=p;for(const id of["loading","access","consent","error","game","report"])$(id).hidden=id!==p;$("stats").hidden=p!=="game"}
+function fail(e){error=e;show("error");$("errtext").textContent=e&&e.error?e.error[lang]:e&&e.gone?t.gone:t.odd;$("how").replaceChildren(...(e&&e.error?[]:howto(e&&e.gone)))}
+function howto(gone){
+  const ul=el("ul");ul.append(el("li","",t.gone1),el("li","",t.gone2),el("li","",t.gone3),el("li","",t.gone4));
+  let c=info&&info.command;try{c=c||localStorage.getItem("maly-vlcek-hacker-command")}catch(e){}
+  return[...(gone?[el("p","",t.goneh)]:[]),ul,...(c?[el("p","cmdnote",t.orcmd),el("pre","",c)]:[])];
+}
+function texts(){
+  t=UI[lang];document.documentElement.lang=lang;document.title=t.n1+" Vlček "+t.n2+" – "+t.tag;
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t[e.dataset.t]);
+  $("lang").textContent=lang==="cs"?"English":"Česky";$("mute").textContent=muted?t.unmute:t.mute;$("c").setAttribute("aria-label",t.canvas);
+  if(info){$("demo").hidden=!info.demo;$("warn").textContent=info.demo?t.warndemo:t.warn(t.net(info.ssid,info.gateway,info.subnet));$("warn").className=info.demo?"demo":"";$("note").textContent=info.wsl?t.wsl:info.clipped?t.clip:""}
+  if(phase==="error")fail(error);if(phase==="access")drawAccess();
+  pickShots();say();drawWire();drawLog();if(report)drawReport();
+}
+function pickShots(){const n=+$("shots").value;$("shotsn").textContent=n;$("shotsinfo").textContent=t.shotsinfo(n)}
+function say(){
+  const s=$("say");s.replaceChildren();
+  if(!last){s.append(el("b","",t.hint));return}
+  if(typeof last==="function"){s.append(el("b","",last()));return}
+  s.append(el("b",last.verdict,(last.virtual?t.train+" · ":"")+last.label[lang]+": "+t[last.verdict]),last.detail[lang]);
+}
+
+/* ---------- terminal under the game: real traffic reported by the server ---------- */
+let wq=[],wshown=[null,null],wtimer=0,wdone=[];
+function wire(list){
+  if(!list)return;wdone.push(...list);if(wdone.length>3000)wdone.splice(0,wdone.length-3000);drawLog();
+  wq=wq.concat(list);clearInterval(wtimer);const gap=Math.max(35,Math.min(260,1100/wq.length));
+  wtimer=setInterval(()=>{const e=wq.shift();if(!e)return clearInterval(wtimer);if(e.dir===">"){wshown=[e,null]}else wshown[1]=e;drawWire()},gap);
+}
+function drawWire(){
+  const sim=boss||training;$("wire").className=sim?"sim":"";
+  $("w1").textContent=sim?"# "+t.wsim:"> "+(wshown[0]?wshown[0].text[lang]:t.wready);
+  $("w2").textContent=sim?"# "+(boss?t.bossname:t.train):"< "+(wshown[1]?wshown[1].text[lang]:"");
+}
+function drawLog(){$("wall").textContent=wdone.map(e=>e.dir+" "+e.text[lang]).join("\n");$("wall").scrollTop=1e6}
+
+/* ---------- sound ---------- */
+let ac;
+function beep(from,to,len,type="square",vol=.05){
+  if(muted)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;
+  o.type=type;o.frequency.setValueAtTime(from,n);o.frequency.exponentialRampToValueAtTime(to,n+len);g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.0001,n+len);
+  o.connect(g).connect(ac.destination);o.start();o.stop(n+len)}catch(e){}
+}
+const SND={key:()=>beep(180,90,.05),fire:()=>beep(300,900,.18,"sawtooth",.03),blocked:()=>beep(900,300,.2,"triangle",.09),grazed:()=>beep(500,620,.2,"triangle",.09),
+ unknown:()=>beep(200,120,.25,"sine",.08),pierced:()=>{beep(160,35,.5,"sawtooth",.08);beep(700,60,.35)}};
+
+/* ---------- game state ---------- */
+const MUZZLE={x:424,y:188},SHIELD=640,TARGET={x:800,y:318};
+let plan=[],level=1,cal=1,stars={},breached=false,energy=0,energyMax=1,shownEnergy=0,training=false,banner=null,boss=null,done=[];
+let queue=[],shot=null,lines=[],holes=[],bits=[],pops=[],bash=0,score=100,hit=0,shake=0,flash=null,radar=false,win=null,scars=[],mood="",moodT=0,stop=0,entry=1,shown=null,now=0,ended=false;
+const command=c=>c.id==="wifi"?"wifi --encryption":c.id==="admin"?"curl http://router":c.id==="upnp"?"upnp --ask":c.id==="forwards"?"upnp --list":
+  c.id.startsWith("port-")?"knock router:"+c.id.slice(5):"knock "+c.label.en;
+function reset(all){plan=all;queue=[];cal=1;stars={};training=false;boss=null;choice(false);wq=[];wshown=[null,null];done=[];shownEnergy=0;shot=null;lines=[["#","ready. press enter"]];holes=[];bits=[];pops=[];win=null;scars=[];mood="";moodT=stop=0;bash=0;score=100;radar=false;shown=null;entry=1;ended=false;last=null;report=null;
+  $("marks").replaceChildren();$("score").textContent=100;$("bash").textContent=0;goLevel(1);say()}
+function line(kind,text){lines.push([kind,text]);if(lines.length>7)lines.shift()}
+function smash(repeat){
+  if(phase!=="game"||ended||radar&&!banner)return;                  // hands off while the search runs
+  hit=1;
+  if(!repeat){bash++;$("bash").textContent=bash;SND.key()}
+  if(banner){if(banner.age>(banner.wait||1)&&!banner.end)banner=null;return}
+  if(boss)return punch();
+  if(choosing){if(now-choosing>1.5)startTraining();return}
+  if(shot){if(!repeat&&shot.stage==="fly"){shot.speed=Math.min(shot.speed+260,1700);burst(shot.x-20,shot.y,"#ffca5f",4,60)}return}
+  if(radar||!queue.length||(win&&win.age<1.1))return;            // give the finding a moment on screen
+  fire(queue.shift());
+}
+function fire(check){
+  if(win)win.leaving=true;
+  energy--;
+  if(check.level===4){shown=check;entry=calm?1:0;holes=[];scars=[]}
+  shot={check,cmd:command(check),x:MUZZLE.x,y:MUZZLE.y,speed:calm?600:430,stage:"fly",res:null,ty:290+Math.random()*60,age:0};
+  line(">",shot.cmd);SND.fire();burst(MUZZLE.x,MUZZLE.y,"#ff8a5c",10,120);
+  const mine=shot;
+  if(check.virtual){setTimeout(()=>{mine.res={id:check.id,label:check.label,verdict:"blocked",virtual:true,icon:check.icon,detail:check.detail};mine.score=score},200);return}   // practice target: no request
+  api("shoot",{id:check.id}).then(r=>{mine.res=r.result;mine.score=r.score;wire(r.wire)},e=>{
+    if(shot!==mine)return; if(e.gone||e.error)return fail(e);
+    queue.unshift(check);energy++;shot=null;last=()=>t.failed;say()});
+}
+function land(){
+  const r=shot.res,v=r.verdict,x=SHIELD,y=shot.y;
+  last=r;say();if(!r.virtual){done.push(r);if(v==="pierced")breached=true;score=shot.score;$("score").textContent=score;$("marks").append(el("i",v))}
+  line({blocked:"x",grazed:"~",pierced:"!",unknown:"?"}[v],{blocked:"blocked",grazed:"open (normal)",pierced:"IT WENT THROUGH",unknown:"no answer"}[v]);
+  pops=[{x:x-16,y:y-34,text:t[v],v,life:1.5}];SND[v]();
+  if(shot.check.level===4)shown=Object.assign({},shown,{icon:r.icon||"device"});
+  if(v==="pierced"){holes.push(y);burst(x,y,"#ff5c7c",26,260);shot.stage="through";shot.speed=900}
+  else if(v==="grazed"){burst(x,y,"#ffca5f",16,170);shot.stage="done"}
+  else if(v==="blocked"){flash={y,life:1};burst(x,y,"#63d6bd",18,200);shot.stage="bounce";shot.vy=-220}
+  else{burst(x-10,y,"#b8aecb",12,60);shot.stage="done"}
+  shot.age=0;mood=v;moodT=1;if(!calm)stop=v==="pierced"?.07:.04;
+}
+function next(){
+  shot=null;if(queue.length)return;
+  let note="";
+  if(training)note=t.trainnote;
+  else if(energyMax){stars[level]=!breached;if(!breached)cal++;note=breached?t.same:t.up(cal)}
+  goLevel(level+1,note);
+}
+async function goLevel(n,note){
+  level=n;$("level").textContent=n;breached=false;holes=[];if(win)win.leaving=true;
+  banner={title:"LEVEL "+n+": "+t.levels[n-1],sub:t.lsub[n-1],note:note||"",age:0};if(n>1)beep(330,990,.35,"triangle",.07);
+  line("#","level "+n);
+  if(n<4){queue=plan.filter(c=>c.level===n);energy=energyMax=queue.length;return}
+  if(n===5)return startBoss();
+  search();
+}
+
+async function search(){
+  choice(false);radar=true;lookFrom=performance.now()/1000;lookFor=info.demo?(banner?8.2:5):9;energy=energyMax=0;last=()=>t.radar+" "+t.radarwait;say();line(">","radar --lan");
+  let found;try{const x=await api("discover");found=x.plan;wire(x.wire)}catch(e){radar=false;return fail(e)}
+  const left=lookFrom+lookFor-performance.now()/1000;if(left>0)await new Promise(r=>setTimeout(r,left*1000));   // let the countdown finish
+  radar=false;const c=found.length;line("#",c+" devices");last=c?()=>t.found(c):()=>t.nodev;say();
+  if(c){queue=found;energy=energyMax=c}else setTimeout(()=>choice(true),600);
+}
+let choosing=0,lookFrom=0,lookFor=9;                                            // a real search takes about 8 seconds
+function choice(on){choosing=on?now:0;$("choice").hidden=!on}
+function startTraining(){
+  choice(false);
+  training=true;const L=k=>({cs:UI.cs.targets[k],en:UI.en.targets[k]});
+  queue=UI.en.targets.map((x,k)=>({id:"train-"+x[0],level:4,virtual:true,icon:x[0],label:{cs:L(k).cs[1],en:L(k).en[1]},detail:{cs:L(k).cs[2],en:L(k).en[2]}}));
+  energy=energyMax=queue.length;last=()=>t.trainsub;say();banner={title:"LEVEL 4: "+t.train,sub:t.trainsub,note:"",age:0};line("#","training mode");drawWire();
+}
+
+/* ---------- level 5: the boss. Pure theatre: it reads finished results and never calls shoot or discover ---------- */
+const SHARE=[445,21,139,2049,873,548],port=r=>+r.id.slice(5),shares=r=>(r.ports||[]).some(p=>SHARE.includes(p));
+const ATTACK=[r=>r.id.startsWith("port-")&&!SHARE.includes(port(r)),r=>r.id==="wifi"||r.id==="admin",r=>r.level===4,r=>r.id==="upnp"||r.id==="forwards",r=>r.id.startsWith("port-")&&SHARE.includes(port(r))||r.level===4&&shares(r)];
+const BOSS_HP=6,NET=10,WALL=4,HITS=8,PAUSE=2.6;                                  // tuning: hits per counter-shot, seconds between attacks
+async function startBoss(){
+  banner={title:t.bossname,sub:t.bossin,note:t.bossgo,age:0,wait:1.8,len:5,alarm:true};beep(420,140,.8,"sawtooth",.08);
+  try{report=await api("report",{lang})}catch(e){return fail(e)}                // saved before the show starts
+  shown=null;scars=[];holes=[];last=null;boss={stage:"fight",n:0,p:0,hp:BOSS_HP,lives:NET,wall:WALL,age:0,hurt:0,timer:1.6,atk:null,ctr:null,punched:0};drawWire();
+  $("say").replaceChildren(el("b","",t.simul));
+}
+function punch(){
+  const b=boss;if(b.stage!=="fight"||now-b.punched<.09)return;                    // a held key counts too, at most 11 hits a second
+  b.punched=now;b.p=Math.min(1,b.p+1/HITS);b.wall=Math.min(WALL,b.wall+.06);burst(162,350,"#ffca5f",4,130);
+  if(b.p>.999&&!b.ctr){b.p=0;b.ctr={age:0};burst(MUZZLE.x,MUZZLE.y,"#ffca5f",24,240);beep(200,1400,.3,"sawtooth",.05)}
+}
+function bossAttack(){
+  const b=boss,k=b.n++%5,rs=done.filter(ATTACK[k]),bad=rs.filter(r=>r.verdict==="pierced");
+  holes=[];b.atk={k,bad,vague:!bad.length&&(!rs.length||rs.some(r=>r.verdict==="unknown")),age:0,y:250+Math.random()*90,hit:false,through:false};b.timer=PAUSE;SND.fire();
+}
+function impact(a){
+  const b=boss,drained=!a.bad.length&&b.wall<1;a.hit=true;a.through=a.bad.length>0||drained;
+  if(a.through){b.lives=Math.max(0,b.lives-2);holes.push(a.y);burst(SHIELD,a.y,"#ff5c7c",26,260);burst(545,318,"#ff5c7c",30,300);SND.pierced();if(!calm){shake=1;stop=.09}}
+  else{b.wall--;flash={y:a.y,life:1};burst(SHIELD,a.y,"#63d6bd",24,240);SND.blocked()}
+  win={title:t.atk[a.k][0],text:drained?t.down:a.bad.length?t.broke(a.bad.slice(0,3).map(r=>r.label[lang]).join(", ")+(a.bad.length>3?"…":"")):a.vague?t.maybe:t.held,ok:!a.through,age:.45,y:0,vy:-180};
+}
+function bossEnd(won){
+  const b=boss;b.stage=won?"dead":"won";b.age=0;b.p=0;if(win)win.leaving=true;mood=won?"pierced":"blocked";moodT=9;
+  banner=won?{title:t.bossdead,sub:t.bosssub(b.lives),note:"",age:0,end:true}:{title:t.bosslost,sub:t.lostsub,note:t.lostnote,age:0,end:true,alarm:true};
+  won?beep(300,1200,.7,"triangle",.09):beep(300,50,1.2,"sawtooth",.09);won?setTimeout(finish,3600):setTimeout(()=>matrix(finish),4600);
+}
+function bossUpdate(d){
+  const b=boss;b.age+=d;b.hurt=Math.max(0,b.hurt-d*2);
+  if(b.ctr){b.ctr.age+=d;if(b.ctr.age>.5){b.ctr=null;if(b.stage==="fight"){b.hp--;b.hurt=1;burst(800,290,"#ffca5f",40,360);burst(800,290,"#f6eee3",20,240);SND.pierced();if(!calm){shake=.8;stop=.06}if(b.hp<=0)return bossEnd(true)}}}
+  if(b.atk){b.atk.age+=d;if(!b.atk.hit&&b.atk.age>.55){if(b.stage==="fight"){impact(b.atk);if(b.lives<=0)return bossEnd(false)}else b.atk=null}else if(b.atk.age>1.1)b.atk=null}
+  if(b.stage==="fight"&&(b.timer-=d)<=0)bossAttack();                              // attacks keep coming whether or not anyone plays
+  if(b.stage==="dead"&&b.age<1.6&&Math.random()<d*14)burst(730+Math.random()*140,220+Math.random()*150,["#ffca5f","#ff5c7c","#b98cff"][Math.random()*3|0],14,260);
+  if(b.stage==="won"&&b.age<2.5&&Math.random()<d*8)burst(490+Math.random()*110,330+Math.random()*60,"#ff5c7c",10,160);
+}
+const SKULL=["...bbbbbbbb...","..bbbbbbbbbb..",".bbbbbbbbbbbb.",".bbbbbbbbbbbb.",".bkkkbbbbkkkb.",".bkrkbbbbkrkb.",".bkkkbbbbkkkb.",".bbbbbkkbbbbb.","..bbbbbbbbbb..","...bkbkbkbkb..","...bkbkbkbkb..","....bbbbbbb..."];
+function drawBoss(){
+  const b=boss;if(!b)return;
+  const enter=calm||b.stage!=="fight"?1:Math.min(1,b.age),fall=b.stage==="dead"?b.age*b.age*150:0;
+  const y=212+(1-enter)*-300+(calm?0:Math.sin(now*2.2)*7)+fall,x=716+(b.hurt&&!calm?Math.sin(now*70)*9*b.hurt:0);
+  PAL.b=b.hurt>.6?"#f6eee3":"#b98cff";PAL.r=b.stage==="fight"&&b.timer<.7?"#ffca5f":"#ff5c7c";          // eyes light up just before an attack
+  if(y<560)sprite(SKULL,Math.round(x),y,12);
+  for(let i=0;i<BOSS_HP;i++)R(i<b.hp?"#b98cff":"#352e60",716+i*28,410,24,10);
+  txt("BOSS",800,440,14,"#b98cff","center",true);
+  for(let i=0;i<NET;i++)R(i<b.lives?"#ff5c7c":"#352e60",475+i*14,426,10,12);
+  for(let i=0;i<WALL;i++){R("#352e60",SHIELD-25+i*18,476,14,8);R("#63d6bd",SHIELD-25+i*18,476,14*Math.max(0,Math.min(1,b.wall-i)),8)}  // firewall charge                                          // network lives
+  if(b.atk){
+    const q=b.atk,k=Math.min(1,q.age/.55),a=q.age-.55;let px=740-(740-SHIELD-20)*k,py=290+(q.y-290)*k;
+    if(a>0){if(q.through)px=SHIELD-a*600;else{px+=a*330;py+=-220*a+450*a*a}}
+    if(px>560&&a<.55){g.globalAlpha=a>0&&!q.through?1-a*1.8:1;R("#ff5c7c",px-16,py-16,32,32);R("#120f20",px-9,py-6,6,6);R("#120f20",px+3,py-6,6,6);R("#120f20",px-6,py+6,12,4);for(let i=1;i<4;i++)R("#b98cff",px+14+i*12,py-10+i*3,9,20-i*6);g.globalAlpha=1}
+  }
+  if(b.ctr){const k=b.ctr.age/.5,px=MUZZLE.x+(790-MUZZLE.x)*k,py=MUZZLE.y+(290-MUZZLE.y)*k-Math.sin(k*3.14)*50;
+    for(let i=5;i>=0;i--){g.fillStyle=["#f6eee3","#ffca5f","#ff8a5c","#ff5c7c","#7a5ad6","#453d66"][i];g.fillRect(px-20-i*20,py-20+i*3,38,40-i*6)}}
+}
+/* ---------- lost: the page crumbles into matrix rain, then the results appear. Only a drawing, still labelled as a simulation ---------- */
+const RAIN="アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモラリルレロワン0123456789$#%&<>/=+",CRUMBLE=1.9,RAINING=5.6;
+function matrix(then){
+  if(phase!=="game"||ended)return;
+  const W=innerWidth,H=innerHeight,k=Math.min(2,devicePixelRatio||1),S=18,c=el("canvas"),x=c.getContext("2d"),r=el("canvas"),y=r.getContext("2d");
+  c.id="matrix";c.setAttribute("aria-hidden","true");
+  for(const e of[c,r]){e.width=W*k;e.height=H*k}x.scale(k,k);y.scale(k,k);
+  const glyph=()=>RAIN[Math.random()*RAIN.length|0],cols=Array.from({length:Math.ceil(W/S)},()=>({y:calm?H:-Math.random()*H*.7,max:0,v:.7+Math.random()*.9}));
+  const box=cv.getBoundingClientRect(),pic=el("canvas"),tiles=[],falls=[],N=20,M=12;pic.width=cv.width;pic.height=cv.height;pic.getContext("2d").drawImage(cv,0,0);
+  document.body.append(c);document.documentElement.style.overflow="hidden";
+  if(!calm){                                                                     // the picture breaks into tiles, the rest of the page drops
+    for(let i=0;i<N;i++)for(let j=0;j<M;j++)tiles.push({i,j,t:Math.random()*.9+(M-j)*.04,vx:(Math.random()-.5)*160,s:(Math.random()-.5)*5});
+    cv.style.visibility="hidden";
+    for(const e of document.querySelectorAll("header>*,#wire,#wlog,#say,#marks"))falls.push(e.animate([{transform:"none"},{transform:"translate("+((Math.random()-.5)*160|0)+"px,"+H+"px) rotate("+((Math.random()-.5)*90|0)+"deg)"}],{duration:1100,delay:Math.random()*600,easing:"cubic-bezier(.5,0,.9,.5)",fill:"forwards"}));
+  }
+  const step=()=>{y.font="700 "+(S-2)+"px "+MONO;cols.forEach((q,i)=>{
+    const from=q.y;q.y+=S*q.v;if(q.y<0)return;
+    if(q.y>q.max){y.fillStyle="#020a05";y.fillRect(i*S,q.max,S,q.y-q.max);q.max=q.y}
+    y.fillStyle="rgba(2,10,5,.1)";y.fillRect(i*S,0,S,q.max);
+    y.fillStyle="#35e07a";y.fillText(glyph(),i*S+2,from);y.fillStyle="#d8ffe6";y.fillText(glyph(),i*S+2,q.y);
+    if(q.y>H+S&&Math.random()<.12)q.y=-Math.random()*H*.2})};
+  if(calm){y.fillStyle="#020a05";y.fillRect(0,0,W,H);y.font="700 "+(S-2)+"px "+MONO;for(let i=0;i<W/S;i++)for(let j=1;j<H/S+1;j++){y.fillStyle="rgba(53,224,122,"+(.15+Math.random()*.6)+")";y.fillText(glyph(),i*S+2,j*S)}}
+  let t0=0,ticks=0,on=true;
+  const paint=ms=>{
+    if(!on)return;t0=t0||ms;const a=(ms-t0)/1000;x.clearRect(0,0,W,H);
+    if(!calm){for(let n=0;ticks<a*24&&n<4;n++,ticks++)step();ticks=Math.max(ticks,a*24-4)}
+    const w=box.width/N,h=box.height/M;
+    for(const q of tiles){const b=Math.max(0,a-q.t),px=box.left+(q.i+.5)*w+q.vx*b,py=box.top+(q.j+.5)*h+900*b*b;if(py>H+h)continue;
+      x.save();x.translate(px,py);x.rotate(q.s*b);x.drawImage(pic,q.i*pic.width/N,q.j*pic.height/M,pic.width/N,pic.height/M,-w/2,-h/2,w+.5,h+.5);x.restore()}
+    x.drawImage(r,0,0,W,H);
+    x.font="700 13px "+MONO;x.textAlign="center";const label=lang==="cs"?"SIMULACE":"SIMULATION",m=x.measureText(label).width+20;x.fillStyle="#020a05";x.fillRect(W/2-m/2,H-34,m,24);x.fillStyle="#ffca5f";x.fillText(label,W/2,H-17);
+    requestAnimationFrame(paint)};
+  requestAnimationFrame(paint);
+  if(!calm)beep(220,30,CRUMBLE,"sawtooth",.07);const tick=setInterval(()=>beep(900+Math.random()*1400,500,.05,"sine",.02),130);
+  setTimeout(()=>{                                                               // timers, not frames: it also ends in a background tab
+    clearInterval(tick);falls.forEach(f=>f.cancel());cv.style.visibility="";document.documentElement.style.overflow="";then();
+    c.style.pointerEvents="none";c.animate([{opacity:1},{opacity:0}],{duration:700,fill:"forwards"});setTimeout(()=>{on=false;c.remove()},720)},(calm?2.5:RAINING)*1000);
+}
+async function finish(){if(ended||phase!=="game")return;ended=true;try{drawReport();show("report");scrollTo(0,0)}catch(e){fail(e)}}
+function burst(x,y,c,n,s){if(calm)n=Math.min(n,4);for(let i=0;i<n;i++){const a=Math.random()*6.28,k=s*(.3+Math.random()*.7);bits.push({x,y,vx:Math.cos(a)*k,vy:Math.sin(a)*k,c,life:.4+Math.random()*.5})}}
+
+function update(d){
+  if(stop>0){stop-=d;return}                                     // freeze for a blink on impact
+  moodT=Math.max(0,moodT-d);
+  hit=Math.max(0,hit-d*7);shake=Math.max(0,shake-d*3);entry=Math.min(1,entry+d*4);
+  if(flash&&(flash.life-=d*2.5)<=0)flash=null;
+  for(const b of bits){b.x+=b.vx*d;b.y+=b.vy*d;b.vy+=300*d;b.life-=d}bits=bits.filter(b=>b.life>0);
+  for(const p of pops){p.y-=26*d;p.life-=d}pops=pops.filter(p=>p.life>0);
+  if(win){win.age+=d;if(win.leaving){win.vy+=1500*d;win.y+=win.vy*d;if(win.y>620)win=null}}
+  shownEnergy+=(energy-shownEnergy)*Math.min(1,d*8);
+  if(banner){banner.age+=d;if(banner.age>(banner.len||3.2)&&!banner.end)banner=null}
+  else if(boss)bossUpdate(d);
+  if(banner&&boss&&boss.stage!=="fight")bossUpdate(d);
+  if(!shot)return;
+  shot.age+=d;
+  if(shot.stage==="fly"){
+    const end=SHIELD-14;shot.x=Math.min(end,shot.x+shot.speed*d);
+    const k=(shot.x-MUZZLE.x)/(end-MUZZLE.x);shot.y=MUZZLE.y+(shot.ty-MUZZLE.y)*k-Math.sin(k*3.14)*34;
+    if(shot.x>=end){if(shot.res)land();else if(Math.random()<.4)burst(end,shot.y,"#ffca5f",1,90)}
+  }else if(shot.stage==="through"){
+    shot.x+=shot.speed*d;shot.y+=(TARGET.y-shot.y)*d*6;
+    if(!shot.hit&&shot.x>=TARGET.x-70){shot.hit=true;scars.push(TARGET.y+8+(scars.length*17)%42);burst(TARGET.x-70,TARGET.y,"#ffca5f",16,220);if(!calm){shake=1;stop=.09}}
+    if(!shot.out&&shot.x>=TARGET.x+90){shot.out=true;burst(TARGET.x+80,TARGET.y,"#ff5c7c",34,340);win={r:shot.res,age:0,y:0,vy:-180};beep(240,1100,.3,"triangle",.09)}
+    if(shot.x>1200){shot.stage="done";shot.age=0}
+  }else if(shot.stage==="bounce"){shot.x-=330*d;shot.y+=shot.vy*d;shot.vy+=900*d;if(shot.age>.55)next()}
+  else if(shot.age>.45&&(queue.length||!win||win.age>2.6))next();   // let the last finding be read
+}
+
+/* ---------- drawing, 960 x 540 units ---------- */
+const cv=$("c"),g=cv.getContext("2d"),R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+const MONO='ui-monospace,"Cascadia Mono",Menlo,Consolas,monospace';
+function txt(s,x,y,size,c,align="left",bold){g.font=(bold?"700 ":"")+size+"px "+MONO;g.textAlign=align;g.fillStyle=c;g.fillText(s,x,y)}
+const HEAD=["..hhhhhh...",".hhhhhhhhh.",".hhhhhhhhhh","hhhhssssss.","hhhsssssss.","hhhkkkkkkk.","hhhkwkskwk.","hhhsssssss.","hhhssssmm..",".hhssssss..","..hhhhh...."];
+const PAL={h:"#7a5ad6",s:"#f2bd94",k:"#26203c",w:"#8ff0dd",m:"#8a4a44"};
+function sprite(rows,x,y,p){rows.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(PAL[r[i]])R(PAL[r[i]],x+i*p,Math.round(y)+j*p,p+1,p+1)})}
+function room(){
+  R("#1c1930",0,0,960,540);
+  R("#2a2550",44,56,150,130);R("#14122a",52,64,134,114);                       // window and night town
+  for(const[x,h]of[[56,40],[80,62],[104,34],[126,74],[154,50]])R("#352e60",x,178-h,22,h);
+  for(let i=0;i<9;i++)if((i*7+Math.floor(now*.4))%5)R("#ffca5f",60+(i*37)%116,146+(i*13)%28,4,5);
+  R("#f6eee3",150,78,14,14);R("#2a2550",116,56,6,130);
+  R("#2a2550",0,450,960,4);R("#221e3a",0,454,960,86);
+  g.strokeStyle="#2a2550";g.lineWidth=2;for(let i=-3;i<16;i++){g.beginPath();g.moveTo(480+(i-6)*70,454);g.lineTo(480+(i-6)*130,540);g.stroke()}
+}
+function hacker(){
+  const joy=moodT>0&&mood==="pierced",sad=moodT>0&&mood==="blocked",down=hit>.35&&!joy?1:0,b=down*4;
+  const idle=calm?0:joy?-Math.abs(Math.sin(moodT*11))*8:sad?5:Math.sin(now*2)*1.5;
+  R("#3a3260",30,330,14,96);R("#3a3260",30,416,84,12);R("#3a3260",66,428,10,26);R("#3a3260",46,450,50,6);       // chair
+  R("#2f4a78",62,396,70,22);R("#2f4a78",114,396,20,52);R("#f6eee3",112,444,32,10);                               // legs
+  R("#7a5ad6",48,312+idle+b,58,94);R("#6646bd",48,312+idle+b,14,94);                                            // hoodie
+  sprite(HEAD,44,238+idle+b*1.5,7);
+  if(joy)R("#f6eee3",93,Math.round(294+idle),14,8);
+  const hy=down?363:joy?262:322;                                                                                         // slamming arm
+  g.strokeStyle="#8f70e6";g.lineWidth=16+cal*3;g.lineCap="butt";g.lineJoin="miter";g.beginPath();g.moveTo(86,330+idle+b);g.lineTo(118,346+(down?8:-2));g.lineTo(150,hy);g.stroke();
+  R("#f2bd94",146,hy-14,20+cal*2,22);
+}
+function desk(){
+  R("#8a5a3c",132,384,304,14);R("#6d452e",132,398,304,6);R("#6d452e",150,404,14,48);R("#6d452e",404,404,14,48);
+  const p=hit>.35?9:0;R("#5b2036",140,376,44,8);R("#ff5c7c",142,362+p,40,14);txt("↵",162,374+p,15,"#26152a","center",true);   // the Enter key
+  R("#4a4270",286,362,34,22);R("#4a4270",262,378,82,6);
+  R("#d9cfe6",196,196,222,168);R("#a99fbd",196,356,222,8);R("#120f20",206,206,202,144);                                    // monitor
+  R("#3a3260",206,206,202,18);R("#ff8a5c",212,211,8,8);txt("claude",226,219,12,"#f6eee3");
+  g.save();g.beginPath();g.rect(206,224,202,126);g.clip();
+  const col={">":"#f6eee3","#":"#b8aecb",x:"#63d6bd","~":"#ffca5f","!":"#ff5c7c","?":"#b8aecb"};
+  lines.forEach((l,i)=>txt(l[0]+" "+l[1],212,238+i*15,11.5,col[l[0]]));
+  if(now%1<.5)R("#ff8a5c",212,230+lines.length*15,7,11);g.restore();
+  R("#a99fbd",402,170,5,26);R("#a99fbd",407,184,12,5);                                                                  // antenna gun
+  const k=hit*5;R("#ff8a5c",416-k,172,8,32);R("#ffca5f",424-k,184,8,8);
+}
+function shield(){
+  const top=170,h=276,c=boss?.3+.7*Math.min(1,Math.max(0,boss.wall)/2):shown&&entry<1?.4+.6*entry:1;g.globalAlpha=c;
+  for(let y=top;y<top+h;y+=23){
+    const hole=holes.some(v=>Math.abs(v-(y+11))<24),near=flash&&Math.abs(flash.y-(y+11))<46;
+    if(hole){R("#ff5c7c",SHIELD,y,5,4);R("#ff5c7c",SHIELD+13,y+15,5,5);continue}
+    const kick=near&&!calm?flash.life*9:0;R(near?"#f6eee3":"#63d6bd",SHIELD+kick,y,18,20);R("#2f8f86",SHIELD+12+kick,y,6,20)}
+  g.globalAlpha=1;txt("FIREWALL",SHIELD+9,468,12,"#63d6bd","center",true);
+}
+function target(){
+  const x=boss?545:TARGET.x,y=TARGET.y,off=(1-entry)*200+shake*14,oh=shot&&shot.stage==="through";
+  g.save();g.translate(off,0);R("#352e60",x-72,y+72,144,60);R("#453d66",x-84,y+62,168,12);
+  if(!shown){
+    for(const a of[-52,0,52]){R("#d9cfe6",x+a-4,y-62,8,70);R("#ff8a5c",x+a-4,y-68,8,8)}
+    R("#d9cfe6",x-78,y+4,156,58);R("#a99fbd",x-78,y+50,156,12);
+    const mood=scars.length>2?"#ff5c7c":scars.length||holes.length?"#ffca5f":"#63d6bd";
+    for(let i=0;i<5;i++)R((Math.floor(now*5)+i*3)%4?mood:"#453d66",x-60+i*16,y+34,8,8);
+    const ey=y+(oh?16:20),eh=oh?12:8;R("#26203c",x+30,ey,8,eh);R("#26203c",x+54,ey,8,eh);R("#26203c",x+(oh?41:38),y+34,oh?10:16,oh?10:4);
+    txt(t.router,x,y+100,16,"#f6eee3","center",true);
+  }else{
+    const w="#d9cfe6",s="#120f20",i=shown.icon;
+    if(i==="printer"){R("#f6eee3",x-26,y-22,52,32);R(w,x-48,y+6,96,50);R(s,x-34,y+36,68,8)}
+    else if(i==="camera"){R(w,x-44,y-24,76,46);R(s,x+32,y-14,16,26);R(w,x-12,y+22,12,40);R("#ff5c7c",x-34,y-14,8,8)}
+    else if(i==="tv"){R(w,x-70,y-34,140,82);R(s,x-62,y-26,124,66);R(w,x-30,y+48,60,12)}
+    else if(i==="washer"){R(w,x-44,y-34,88,94);R("#a99fbd",x-44,y-34,88,16);R("#63d6bd",x+26,y-29,8,6);R(s,x-26,y-8,52,52);R("#8fb8e8",x-20,y+14,40,24);R("#f6eee3",x-14+(Math.floor(now*4)%3)*8,y+10,8,8)}
+    else if(i==="fridge"){R(w,x-34,y-50,68,110);R("#a99fbd",x-34,y-14,68,4);R("#26203c",x-26,y-38,6,18);R("#26203c",x-26,y,6,30);R("#63d6bd",x+4,y-40,20,14)}
+    else if(i==="vacuum"){R(w,x-50,y+34,100,20);R("#a99fbd",x-40,y+26,80,8);R("#26203c",x-40,y+54,14,6);R("#26203c",x+26,y+54,14,6);R("#63d6bd",x+(calm?0:Math.sin(now*3)*24)-4,y+40,8,6)}
+    else if(i==="phone"){R(w,x-24,y-36,48,96);R(s,x-19,y-28,38,72)}
+    else if(i==="computer"){R(w,x-50,y-20,100,66);R(s,x-43,y-13,86,52);R("#a99fbd",x-64,y+46,128,14)}
+    else{R(w,x-38,y-16,76,76);if(!i)txt("?",x,y+38,46,"#26203c","center",true);else{R("#26203c",x-20,y+8,8,10);R("#26203c",x+12,y+8,8,10);R("#26203c",x-12,y+32,24,5)}}
+    txt(shown.label[lang].slice(0,20),x,y+100,14,"#f6eee3","center",true);
+    if(shown.ip&&shown.label.en!==shown.ip)txt(shown.ip,x,y+120,12,"#b8aecb","center");
+  }
+  scars.slice(0,4).forEach((_,i)=>{const sx=!shown?x-64+i*24:x-7;R("#ff5c7c",sx,y+12,14,14);R("#120f20",sx+3,y+15,8,8)})                                          // shot clean through
+  g.restore();
+}
+function wrap(s,max){const out=[""];for(const w of s.split(" ")){const n=out.length-1;if((out[n]+" "+w).length>max&&out[n])out.push(w);else out[n]=(out[n]+" "+w).trim()}return out}
+function finding(){
+  if(!win)return;
+  const r=win.r;
+  let ls=wrap(r?r.detail[lang]:win.text,51),fix=r?(r.fix?wrap("→ "+r.fix[lang],51):[]):win.tip?["→ "+win.tip]:[];if(ls.length+fix.length>5)fix=[];
+  if(ls.length>5){ls=ls.slice(0,5);ls[4]=ls[4].slice(0,51)+"…"}
+  const head=r?"! "+r.label[lang].slice(0,24)+" · "+t[r.severity]:(win.ok?"✓ ":"! ")+win.title,W=470,H=44+(ls.length+fix.length)*20,k=calm?1:Math.min(1,win.age/.6),e=1-Math.pow(1-k,3),pop=calm?1:e+Math.sin(k*3.14)*.12;
+  const cx=TARGET.x+60+(700-TARGET.x-60)*e,edge=win.ok?"#63d6bd":"#ff5c7c",cy=TARGET.y+(91-TARGET.y)*e+win.y;
+  g.save();g.translate(cx,cy);g.rotate(calm?0:(1-e)*.6+(win.leaving?win.y/900:0));g.scale(Math.max(.05,pop),Math.max(.05,pop));g.translate(-W/2,-H/2);
+  R("#120f20",6,6,W,H);R(edge,0,0,W,H);R("#f6eee3",3,28,W-6,H-31);
+  txt(head,12,20,15,"#26152a","left",true);R("#26152a",W-24,8,12,12);
+  ls.concat(fix).forEach((l,i)=>txt(l,14,50+i*20,14,i<ls.length?"#26152a":"#1f6b5f","left",i>=ls.length));g.restore();
+}
+function bullet(){
+  if(!shot||shot.stage==="done")return;
+  const s=shot,label="> "+s.cmd,z=.9+cal*.12,tone=["#ff8a5c","#ffca5f","#63d6bd","#b98cff","#ff5c7c"][cal-1];g.save();g.translate(s.x,s.y);g.scale(z,z);if(s.stage==="bounce"){if(!calm)g.rotate(-s.age*9);g.globalAlpha=1-s.age*1.6}
+  g.font="700 13px "+MONO;let w=Math.min(170,g.measureText(label).width+14);if(s.stage==="fly")w=Math.min(w,Math.max(0,(s.x-MUZZLE.x)/z));
+  if(s.stage!=="bounce")for(let i=0;i<(cal-1)*3;i++)R(i%2?"#ffca5f":"#ff5c7c",-w-14-i*9-(now*60+i*5)%9,-9+(i*7+Math.floor(now*20)*5)%18,9,5);
+  R(tone,-w-4,-12,w,24);g.beginPath();g.rect(-w-4,-12,w,24);g.save();g.clip();txt(label,-w+3,5,13,"#26152a","left",true);g.restore();
+  g.strokeStyle="#ffca5f";g.lineWidth=4;for(let i=0;i<3;i++){g.beginPath();g.arc(-6,0,8+i*7,-.8,.8);g.stroke()}
+  g.restore();
+}
+function draw(){
+  const w=Math.round(cv.clientWidth*devicePixelRatio);if(w&&cv.width!==w){cv.width=w;cv.height=Math.round(w*9/16)}
+  g.setTransform(cv.width/960,0,0,cv.height/540,0,0);
+  if(shake)g.translate((Math.random()-.5)*14*shake,(Math.random()-.5)*10*shake);
+  room();hacker();desk();const behind=shot&&shot.stage==="through";if(behind)bullet();target();drawBoss();shield();
+  if(radar){g.strokeStyle="#63d6bd";g.lineWidth=3;for(let i=0;i<4;i++){const r=((now*.5+i/4)%1);g.globalAlpha=1-r;g.beginPath();g.arc(MUZZLE.x,MUZZLE.y,r*460,-1,1);g.stroke()}g.globalAlpha=1}
+  for(const b of bits)R(b.c,b.x-3,b.y-3,6,6);if(!behind)bullet();
+  const col={blocked:"#63d6bd",grazed:"#ffca5f",pierced:"#ff5c7c",unknown:"#b8aecb"};
+  for(const p of pops){g.globalAlpha=Math.min(1,p.life*2);txt(p.text,p.x,Math.max(p.y,190),22,col[p.v],"right",true)}g.globalAlpha=1;
+  finding();searching();hud();
+  if(!shot&&!radar&&!banner&&(queue.length||boss&&boss.stage==="fight")&&(!win||win.age>1.1)&&now%1<.65)txt("ENTER ↵",186,228,16,"#ffca5f","right",true);
+}
+function searching(){
+  if(!radar||banner)return;
+  const left=Math.max(0,lookFrom+lookFor-now),W=560,x=200,y=170;
+  R("#120f20",x+8,y+8,W,190);R("#63d6bd",x,y,W,190);R("#29243f",x+4,y+30,W-8,156);
+  txt(t.radar,x+14,y+21,16,"#26152a","left",true);
+  if(left>0)txt(Math.ceil(left),480,y+100,56,"#f6eee3","center",true);else txt(t.radarlong,480,y+92,24,"#f6eee3","center",true);
+  R("#453d66",x+30,y+120,W-60,12);R("#ffca5f",x+30,y+120,Math.round((W-60)*(1-left/lookFor)),12);
+  txt(t.radarwait,480,y+162,14,"#ffca5f","center");
+}
+function hud(){
+  if(boss){R("#352e60",30,198,156,12);if(boss.stage==="fight")R("#ffca5f",30,198,156*Math.min(1,boss.p),12)}
+  else if(energyMax){const n=Math.min(energyMax,12),w=156/n;for(let i=0;i<n;i++){R("#352e60",30+i*w,198,w-3,12);const f=Math.max(0,Math.min(1,shownEnergy/energyMax*n-i));R(f&&shownEnergy/energyMax<.3?"#ff5c7c":"#ffca5f",30+i*w,198,Math.round((w-3)*f),12)}}
+  txt(t.energy,30,226,12,"#b8aecb");
+  for(let i=0;i<5;i++)R(i<cal?["#ff8a5c","#ffca5f","#63d6bd","#b98cff","#ff5c7c"][i]:"#352e60",96+i*14,484-i*3,10,12+i*3);txt(t.cal,30,496,12,"#b8aecb");
+  if(boss)txt(t.simul,480,525,14,"#ffca5f","center",true);else if(training)txt(t.trainhud,480,525,14,"#ffca5f","center",true);else txt(info.demo?"DEMO":t.real,930,525,12,info.demo?"#ffca5f":"#63d6bd","right",true);
+  if(!banner)return;
+  const k=calm?1:Math.min(1,banner.age/.25,banner.end?1:((banner.len||3.2)-banner.age)/.25);g.globalAlpha=Math.max(0,k);
+  const al=banner.alarm,ed=al?(calm||now%.5<.3?"#ff5c7c":"#ffca5f"):"#ff8a5c";R(al?"#4a1029":"#120f20",0,196,960,134);R(ed,0,192,960,al?8:4);R(ed,0,326,960,al?8:4);
+  txt(banner.title,480,246,34,"#f6eee3","center",true);txt(banner.sub,480,278,16,"#ffca5f","center");if(banner.note)txt(banner.note,480,307,16,banner.alarm||banner.note===t.same||banner.note===t.trainnote?"#ffca5f":"#63d6bd","center",true);
+  g.globalAlpha=1;
+}
+let prev=0;
+function frame(ms){const d=Math.min(.05,(ms-prev)/1000);prev=ms;now=ms/1000;if(phase==="game"){update(d);draw()}requestAnimationFrame(frame)}
+
+/* ---------- report ---------- */
+function drawReport(){
+  const box=$("report"),r=report;box.replaceChildren();
+  const bad=r.results.filter(x=>x.verdict==="pierced"),rest=r.results.filter(x=>x.verdict!=="pierced");
+  const top=el("div","top"),info=el("div");top.append(el("div","grade "+(r.score>=85?"blocked":r.score>=50?"grazed":"pierced"),r.grade),info);
+  info.append(el("h2","",bad.length?t.lose(bad.length):t.win),el("div","",t.score+" "+r.score+"/100 · "+t.bash+" "+bash));
+  if(r.shots){info.append(el("div","",t.scope(r)));if(r.short)info.append(el("div","grazed",t.short))}
+  if(r.previous_score!=null)info.append(el("div","",t.prev(r.previous_score,r.score)));
+  const lv=el("div","find");for(let i=1;i<5;i++)if(i in stars)lv.append(el("p",stars[i]?"blocked":"pierced",(stars[i]?"★ ":"✗ ")+"Level "+i+", "+t.levels[i-1]+": "+(stars[i]?t.clean:t.breach)));
+  if(training)lv.append(el("p","grazed",t.trainrep),el("p","",t.trainwhy));
+  if(boss)lv.append(el("p","",boss.lives>0?t.bossrep(boss.lives):t.bosslostrep));
+  box.append(top,lv,el("p","",t.limits));
+  const find=x=>{const d=el("div","find"),h=el("p");h.append(el("b",x.verdict,x.label[lang]),el("small",""," "+(x.ip&&x.ip!==x.label.en?x.ip+" ":"")+(x.verdict==="pierced"?t[x.severity]:t[x.verdict].toLowerCase())));
+    d.append(h,el("p","",x.detail[lang]));if(x.private_mac)d.append(el("p","",t.privmac));if(x.fix)d.append(el("p","fix",x.fix[lang]));return d};
+  if(bad.length)box.append(el("h3","",t.findings),...bad.map(find));
+  box.append(el("h3","",t.other),...rest.map(find),el("h3","",t.check),el("p","",t.checknote));
+  for(const c of r.checklist){const l=el("label"),i=el("input");i.type="checkbox";l.append(i,el("span","",c[lang]));box.append(l)}
+  const row=()=>{const d=el("div","row"),b=el("button","go",t.again),c=el("button","",t.bossagain),a=el("button","",t.quit);b.onclick=hello;c.onclick=()=>{ended=false;boss=null;win=null;show("game");cv.focus();scrollTo(0,0);startBoss()};
+    a.onclick=()=>{api("quit").catch(()=>{});document.querySelectorAll("#report .row").forEach(x=>x.replaceChildren(el("b","blocked",t.bye),...(info.command?howto():[])));clearInterval(beat)};d.append(b,c,a);return d};
+  top.after(row());box.append(row());
+  const story=el("section","card story"),more=el("p","",t.more),a=el("a","","www.planpreziti.cz");a.href="https://www.planpreziti.cz";a.target="_blank";a.rel="noopener noreferrer";more.append(a);
+  story.append(el("h3","",t.storyh),el("p","",t.story),el("p","credits",t.credits),more);box.append(story);
+}
+
+async function hello(){show("loading");scrollTo(0,0);report=null;try{info=await api("hello",{lang});try{if(info.command)localStorage.setItem("maly-vlcek-hacker-command",info.command)}catch(e){}$("own").checked=false;$("start").disabled=true;texts();show("consent");scrollTo(0,0)}catch(e){fail(e)}}
+$("shots").oninput=pickShots;
+$("own").onchange=e=>$("start").disabled=!e.target.checked;
+$("start").onclick=async()=>{try{const r=await api("start",{own:$("own").checked,shots:+$("shots").value});plan=r.plan;await access()}catch(e){fail(e)}};
+let waiting=0;
+const play=()=>{waiting++;reset(plan);show("game");drawWire();cv.focus()};
+let gate={state:"ask",mac:false};
+function drawAccess(){
+  $("acctext").textContent=info.demo?t.accdemo:gate.state==="ok"?(gate.mac?t.accokmac:t.accok):gate.state==="ask"?t.accask:t.accwait;
+  $("accmac").hidden=!gate.mac;$("accgo").disabled=gate.state!=="ok";$("accskip").hidden=gate.state!=="wait";
+}
+async function access(){                                                        // no level starts before the network can be reached and the player walks in
+  const mine=++waiting;gate={state:"ask",mac:false};show("access");drawAccess();
+  for(let n=0;;n++){
+    const a=await api("access");if(mine!==waiting)return;
+    const ok=a.state==="ok"||a.state==="silent"&&!a.mac&&n>1;gate={state:ok?"ok":"wait",mac:a.mac};drawAccess();
+    if(ok){$("accgo").focus();return}
+    await new Promise(r=>setTimeout(r,2000));if(mine!==waiting)return;
+  }
+}
+$("accgo").onclick=async()=>{                                                   // ask once more: the system window may have been answered meanwhile
+  const mine=waiting;$("accgo").disabled=true;
+  try{const a=await api("access");if(mine!==waiting)return;
+    if(a.state==="ok"||a.state==="silent"&&!a.mac){play();wire(a.wire)}else await access()}catch(e){fail(e)}
+};
+$("accskip").onclick=play;$("again4").onclick=()=>{search();cv.focus()};$("train4").onclick=()=>{startTraining();cv.focus()};
+$("retry").onclick=hello;$("lang").onclick=()=>{lang=lang==="cs"?"en":"cs";texts()};
+$("mute").onclick=()=>{muted=!muted;$("mute").setAttribute("aria-pressed",muted);texts()};
+cv.addEventListener("pointerdown",e=>{if(e.button===0)smash(false)});
+addEventListener("keydown",e=>{if(phase!=="game"||e.target.tagName==="BUTTON"||(e.key!=="Enter"&&e.key!==" "))return;e.preventDefault();smash(e.repeat)});
+const beat=setInterval(()=>api("ping").catch(()=>{}),20000);
+texts();hello();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
